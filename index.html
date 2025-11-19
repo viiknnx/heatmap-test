@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heatmap de Hábito Mensal</title>
+    <!-- Carrega Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a fonte Inter e o fundo */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f700;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Alinha no topo, fica melhor em dispositivos móveis */
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Estilo específico para o container do calendário/heatmap */
+        .calendar-grid {
+            /* 7 colunas para os 7 dias da semana */
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px; /* Espaçamento menor para o visual compacto */
+        }
+
+        /* Estilo para as células do dia */
+        .day-cell {
+            width: 24px;
+            height: 24px;
+            /* Células quadradas pequenas, como no gráfico de contribuição */
+            min-width: 14px;
+            min-height: 14px;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0; /* Oculta o número do dia por padrão */
+            font-weight: 600;
+            border-radius: 4px; /* Cantos levemente arredondados */
+            transition: all 0.1s ease-in-out;
+            cursor: pointer;
+            border: 1px solid rgba(0, 0, 0, 0); /* Borda sutil */
+        }
+
+        .day-cell:hover {
+            opacity: 0.8;
+            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0); /* Efeito de foco no hover */
+            z-index: 10;
+        }
+
+        /* Em telas maiores, podemos dar um pouco mais de espaço */
+        @media (min-width: 640px) {
+            .day-cell {
+                width: 30px;
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" class="w-full max-w-sm bg-white p-6 rounded-2xl shadow-xl border border-gray-100 mt-8">
+
+    <!-- Título do Mês -->
+    <h1 class="text-2xl font-semibold text-gray-900 mb-2">
+        Dezembro
+    </h1>
+
+    <!-- Linha de Status/Progresso -->
+    <p class="text-sm text-gray-600 mb-6 flex items-center">
+        13 dias com alto engajamento
+        <span class="ml-2 text-lg" title="Ícone de Engajamento">🔥</span>
+    </p>
+
+    <!-- Dias da Semana (Estilo S M T W T F S) -->
+    <div class="calendar-grid mb-2 text-center text-xs font-medium text-gray-500">
+        <!-- D=Domingo, S=Segunda, T=Terça, Q=Quarta, Q=Quinta, S=Sexta, S=Sábado -->
+        <div class="flex justify-center items-center h-5">D</div>
+        <div class="flex justify-center items-center h-5">S</div>
+        <div class="flex justify-center items-center h-5">T</div>
+        <div class="flex justify-center items-center h-5">Q</div>
+        <div class="flex justify-center items-center h-5">Q</div>
+        <div class="flex justify-center items-center h-5">S</div>
+        <div class="flex justify-center items-center h-5">S</div>
+    </div>
+
+    <!-- Container do Heatmap -->
+    <div id="heatmap-container" class="calendar-grid">
+        <!-- O JavaScript irá preencher este container -->
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Configuração e Dados ---
+
+        // As cores fornecidas, mapeadas de 0 (mais claro) a 6 (mais escuro)
+        const COLORS = [
+            '#F5F5F5', // Nível 0 (Vazio/Inativo)
+            '#F1F4C9', // Nível 1
+            '#DAE19E', // Nível 2
+            '#C5D384', // Nível 3
+            '#AFC875', // Nível 4
+            '#96B95B', // Nível 5
+            '#7E9948'  // Nível 6 (Engajamento Máximo)
+        ];
+
+        const NUM_DAYS = 31; // Dezembro tem 31 dias
+        
+        // Define o dia da semana em que o dia 1 de Dezembro começa.
+        // 0=Domingo, 1=Segunda, ..., 6=Sábado.
+        // Vamos usar 0 (Domingo) para manter o visual do grid alinhado à imagem (S M T W T F S)
+        const firstDayOfWeek = 0; 
+        const container = document.getElementById('heatmap-container');
+
+        // --- Simulação de Dados ---
+        // Cria um array de dados simulados (níveis de 0 a 6) para os 31 dias.
+        // Em um aplicativo real, substitua esta lógica pelos seus dados reais.
+        const mockData = Array.from({ length: NUM_DAYS }, () => Math.floor(Math.random() * COLORS.length)); 
+
+        // --- Funções de Renderização ---
+
+        /**
+         * Renderiza o heatmap do mês.
+         */
+        function renderHeatmap() {
+            container.innerHTML = ''; // Limpa o container
+
+            // 1. Adiciona células vazias para preencher o espaço antes do dia 1
+            // Se firstDayOfWeek for 0 (Domingo), não adiciona células vazias.
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell bg-white border-transparent'; // Célula totalmente em branco
+                container.appendChild(emptyCell);
+            }
+
+            // 2. Adiciona as células dos dias com os dados e cores
+            for (let day = 1; day <= NUM_DAYS; day++) {
+                const dayIndex = day - 1;
+                const dataValue = mockData[dayIndex];
+                let color = COLORS[dataValue];
+                
+                // Se o nível for 0, usamos uma cor de fundo mais discreta e sem borda
+                if (dataValue === 0) {
+                    color = COLORS[0]; // Cor #F5F5F5
+                }
+
+
+                const cell = document.createElement('div');
+                cell.className = `day-cell`;
+                cell.style.backgroundColor = color;
+                
+                // Adiciona um tooltip para mostrar o dia e o valor, já que o número não é exibido
+                cell.title = `Dia ${day}: Nível ${dataValue}`;
+
+                container.appendChild(cell);
+            }
+        }
+        
+        // --- Execução ---
+        renderHeatmap();
+    });
+</script>
+
+</body>
+</html>
